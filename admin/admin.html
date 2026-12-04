@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testimonials admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--accent:#ff5a36;--bg:light-dark(#fbfaf8,#121214);--card:light-dark(#fff,#1c1c20);--ink:light-dark(#17181c,#f3f2ef);--muted:light-dark(#5d6069,#a3a6ae);--line:light-dark(#e6e3dd,#2e2f35);--soft:light-dark(#fff1ec,#2a1c18)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:32px 18px 64px}
+h1{font-size:34px;line-height:1.1;margin:0 0 4px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 20px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.tools button,.tools input{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
+.tools input{flex:1 1 200px;cursor:text}
+.tools button[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:12px}
+.head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+.who{font-weight:700;font-size:18px}.role{color:var(--muted)}
+.meta{color:var(--muted);font-size:14px;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--accent);margin-left:6px}
+.body{margin:12px 0;white-space:pre-wrap}
+audio,video{width:100%;margin:12px 0;border-radius:10px}
+video{max-height:420px;background:#000}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts a,.acts button{font:inherit;font-size:14px;min-height:40px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.acts .del{color:#c0392b}
+.empty{text-align:center;color:var(--muted);padding:60px 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Testimonials</h1>
+  <p class="sub" id="count">Loading…</p>
+  <div class="tools">
+    <button data-f="all" aria-pressed="true">All</button>
+    <button data-f="text" aria-pressed="false">Written</button>
+    <button data-f="audio" aria-pressed="false">Audio</button>
+    <button data-f="video" aria-pressed="false">Video</button>
+    <input type="search" id="q" placeholder="Search names or text">
+    <button id="csv">Copy as CSV</button>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let rows = [], filter = "all";
+  const kindName = { text: "Written", audio: "Audio", video: "Video" };
+
+  async function load() {
+    const r = await fetch("/api/admin/testimonials");
+    rows = r.ok ? await r.json() : [];
+    render();
+  }
+  function render() {
+    const q = $("q").value.trim().toLowerCase();
+    const shown = rows.filter(r => (filter === "all" || r.kind === filter) && (!q || (r.name + " " + r.role + " " + r.text).toLowerCase().includes(q)));
+    $("count").textContent = `${rows.length} received · ${rows.filter(r => r.kind === "text").length} written, ${rows.filter(r => r.kind === "audio").length} audio, ${rows.filter(r => r.kind === "video").length} video`;
+    $("list").innerHTML = shown.length ? shown.map(r => {
+      const src = "/media/" + encodeURIComponent(r.file || "");
+      const media = r.kind === "audio" ? `<audio controls preload="metadata" src="${src}"></audio>`
+        : r.kind === "video" ? `<video controls preload="metadata" playsinline src="${src}"></video>` : "";
+      return `<article class="item">
+        <div class="head"><div><span class="who">${esc(r.name)}</span>${r.role ? ` <span class="role">· ${esc(r.role)}</span>` : ""}<span class="tag">${kindName[r.kind]}</span></div>
+        <span class="meta">${esc(new Date(r.createdAt).toLocaleString())}</span></div>
+        ${r.text ? `<div class="body">${esc(r.text)}</div>` : ""}${media}
+        <div class="acts">
+          ${r.text ? `<button data-copy="${esc(r.id)}">Copy text</button>` : `<a href="${src}?download=1">Download${r.size ? " (" + (r.size / 1048576).toFixed(1) + " MB)" : ""}</a>`}
+          <button class="del" data-del="${esc(r.id)}">Delete</button>
+        </div></article>`;
+    }).join("") : `<div class="empty">${rows.length ? "Nothing matches that filter." : "No testimonials yet. Share your link to start collecting them."}</div>`;
+  }
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => {
+    filter = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x => x.setAttribute("aria-pressed", x === b)); render();
+  }));
+  $("q").addEventListener("input", render);
+  $("list").addEventListener("click", async e => {
+    const c = e.target.closest("[data-copy]"), d = e.target.closest("[data-del]");
+    if (c) { const r = rows.find(x => x.id === c.dataset.copy); await navigator.clipboard.writeText(`"${r.text}" — ${r.name}${r.role ? ", " + r.role : ""}`); c.textContent = "Copied"; setTimeout(() => c.textContent = "Copy text", 1500); }
+    if (d) {
+      if (d.dataset.armed) { await fetch("/api/admin/testimonials/" + encodeURIComponent(d.dataset.del), { method: "DELETE" }); load(); }
+      else { d.dataset.armed = "1"; d.textContent = "Click again to delete"; setTimeout(() => { delete d.dataset.armed; d.textContent = "Delete"; }, 3000); }
+    }
+  });
+  $("csv").addEventListener("click", async () => {
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = ["Date,Name,Role,Type,Text,File"].concat(rows.map(r => [r.createdAt, r.name, r.role, r.kind, r.text, r.file ? location.origin + "/media/" + r.file : ""].map(q).join(","))).join("\n");
+    await navigator.clipboard.writeText(csv); $("csv").textContent = "Copied"; setTimeout(() => $("csv").textContent = "Copy as CSV", 1500);
+  });
+  load();
+}
+</script>
+</body>
+</html>

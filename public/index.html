@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share your story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Edit these three colours to match your brand. */
+:root{
+  color-scheme:light dark;
+  --accent:#ff5a36; --accent-ink:#fff;
+  --bg:light-dark(#fbfaf8,#121214); --card:light-dark(#fff,#1c1c20);
+  --ink:light-dark(#17181c,#f3f2ef); --muted:light-dark(#5d6069,#a3a6ae);
+  --line:light-dark(#e6e3dd,#2e2f35); --soft:light-dark(#fff1ec,#2a1c18);
+  --ok:light-dark(#0f7b4f,#46c98e); --err:light-dark(#b42318,#ff8a7a);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:640px;margin:0 auto;padding:clamp(28px,6vw,64px) 18px 64px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance;letter-spacing:-.02em}
+.lede{color:var(--muted);margin:0 0 28px;max-width:52ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,32px);box-shadow:0 1px 0 var(--line),0 20px 40px -28px rgba(0,0,0,.25)}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+.hint{font-weight:400;color:var(--muted);font-size:14px}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px}
+textarea{min-height:170px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible,.pick:focus-within{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px;border-color:var(--accent)}
+.field{margin-bottom:22px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.mode{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:inherit;font:inherit;font-weight:600;font-size:15px;cursor:pointer;min-height:44px;transition:border-color .15s,background .15s}
+.mode svg{width:26px;height:26px}
+.mode[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--ink)}
+.panel[hidden]{display:none}
+.rec{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 12px;border:1.5px dashed var(--line);border-radius:16px;text-align:center}
+.big{width:84px;height:84px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer;display:grid;place-items:center;box-shadow:0 10px 24px -10px var(--accent)}
+.big svg{width:34px;height:34px}
+.big.on{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--accent) 18%,transparent)}}
+.time{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700}
+.meter{width:min(260px,100%);height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s}
+audio,video{width:100%;border-radius:12px;background:#000}
+audio{background:transparent}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{font:inherit;font-weight:600;font-size:16px;border-radius:12px;padding:12px 20px;min-height:48px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);width:100%;font-size:17px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 16px;border:1.5px dashed var(--line);border-radius:16px;text-align:center;cursor:pointer}
+.drop.over{border-color:var(--accent);background:var(--soft)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop strong{font-size:17px}
+.consent{display:flex;gap:12px;align-items:flex-start;margin:4px 0 22px;font-size:15px}
+.consent input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent);flex:none}
+.msg{min-height:1.5em;margin:12px 0 0;font-size:15px;text-align:center}
+.msg.err{color:var(--err)}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.done{text-align:center;padding:24px 8px}
+.done .tick{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--accent)}
+.done h2{font-size:30px;line-height:1.1;margin:0 0 8px}
+.small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <!-- Edit the heading and intro text for your business. -->
+  <h1>Tell us about your experience</h1>
+  <p class="lede">It only takes a minute. Write a few words, record a short voice message, or upload a video, whichever is easiest for you.</p>
+
+  <div class="card" id="card">
+    <form id="form" novalidate>
+      <div class="field">
+        <label class="f" for="name">Your name</label>
+        <input type="text" id="name" name="name" autocomplete="name" maxlength="120" required>
+      </div>
+      <div class="field">
+        <label class="f" for="role">Company or role <span class="hint">(optional)</span></label>
+        <input type="text" id="role" name="role" autocomplete="organization-title" maxlength="160">
+      </div>
+
+      <p class="f" style="font-weight:600;margin:0 0 8px" id="modeLabel">How would you like to share?</p>
+      <div class="modes" role="group" aria-labelledby="modeLabel">
+        <button type="button" class="mode" data-mode="text" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Write</button>
+        <button type="button" class="mode" data-mode="audio" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Record audio</button>
+        <button type="button" class="mode" data-mode="video" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>Upload video</button>
+      </div>
+
+      <div class="panel field" data-panel="text">
+        <label class="f" for="text">Your testimonial</label>
+        <textarea id="text" name="text" maxlength="5000" placeholder="What was it like working with us? What changed for you?"></textarea>
+      </div>
+
+      <div class="panel field" data-panel="audio" hidden>
+        <div class="rec" id="rec">
+          <button type="button" class="big" id="recBtn" aria-label="Start recording">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          </button>
+          <div class="time" id="recTime">0:00</div>
+          <div class="meter" aria-hidden="true"><i id="level"></i></div>
+          <div class="small" id="recHint">Tap to start. Up to 5 minutes.</div>
+          <audio id="playback" controls hidden></audio>
+          <div class="row"><button type="button" class="btn" id="redo" hidden>Record again</button></div>
+        </div>
+        <div class="drop" id="audioFallback" hidden>
+          <input type="file" id="audioFile" accept="audio/*" capture>
+          <strong>Record or choose an audio file</strong>
+          <span class="small">Your browser can't record here, so use your phone's recorder or pick a file.</span>
+        </div>
+      </div>
+
+      <div class="panel field" data-panel="video" hidden>
+        <div class="drop" id="drop">
+          <input type="file" id="videoFile" accept="video/*">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+          <strong>Choose a video or drop it here</strong>
+          <span class="small" id="limitText">On a phone you can record one now. Max 200 MB.</span>
+        </div>
+        <video id="vidPreview" controls playsinline hidden style="margin-top:12px"></video>
+        <div class="row" style="margin-top:10px"><button type="button" class="btn" id="vidClear" hidden>Choose a different video</button></div>
+      </div>
+
+      <label class="consent"><input type="checkbox" id="consent"> <span>You may share my name and testimonial on your website and marketing.</span></label>
+
+      <button class="btn primary" id="submit" type="submit">Send testimonial</button>
+      <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <div class="done" id="done" hidden>
+      <div class="tick"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+      <h2>Thank you!</h2>
+      <p class="small" style="font-size:16px">Your testimonial has been received. We really appreciate you taking the time.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  let mode = "text", audioBlob = null, videoFile = null, maxMB = 200;
+  fetch("/api/config").then(r => r.json()).then(c => { maxMB = c.maxUploadMB; $("limitText").textContent = `On a phone you can record one now. Max ${maxMB} MB.`; }).catch(() => {});
+
+  // ---- mode switching ----
+  document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll(".mode").forEach(x => x.setAttribute("aria-pressed", x === b));
+    document.querySelectorAll(".panel").forEach(p => p.hidden = p.dataset.panel !== mode);
+    setMsg("");
+  }));
+
+  // ---- audio recording ----
+  const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  if (!canRecord) { $("rec").hidden = true; $("audioFallback").hidden = false; }
+  $("audioFile").addEventListener("change", e => { audioBlob = e.target.files[0] || null; });
+
+  let rec = null, stream = null, chunks = [], t0 = 0, tick = null, ctx = null, raf = null;
+  const MAX_SEC = 300;
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  function pickType() {
+    for (const t of ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"])
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t;
+    return "";
+  }
+  async function start() {
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch { setMsg("We couldn't use your microphone. Check your browser's permission, or write your testimonial instead.", true); return; }
+    chunks = [];
+    const type = pickType();
+    rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = () => {
+      audioBlob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+      $("playback").src = URL.createObjectURL(audioBlob);
+      $("playback").hidden = false; $("redo").hidden = false; $("recBtn").hidden = true;
+      $("recHint").textContent = "Listen back, then send it below.";
+    };
+    rec.start(1000);
+    t0 = Date.now();
+    tick = setInterval(() => { const s = (Date.now() - t0) / 1000; $("recTime").textContent = fmt(s); if (s >= MAX_SEC) stop(); }, 250);
+    // level meter
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const an = ctx.createAnalyser(); an.fftSize = 512;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const d = new Uint8Array(an.fftSize);
+      const loop = () => { an.getByteTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v - 128)); $("level").style.width = Math.min(100, m * 1.6) + "%"; raf = requestAnimationFrame(loop); };
+      loop();
+    } catch {}
+    $("recBtn").classList.add("on");
+    $("recBtn").setAttribute("aria-label", "Stop recording");
+    $("recBtn").innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+    $("recHint").textContent = "Recording… tap to stop.";
+  }
+  function stop() {
+    clearInterval(tick); cancelAnimationFrame(raf);
+    if (rec && rec.state !== "inactive") rec.stop();
+    stream && stream.getTracks().forEach(t => t.stop());
+    ctx && ctx.close().catch(() => {});
+    $("level").style.width = "0";
+    $("recBtn").classList.remove("on");
+  }
+  const micIcon = $("recBtn").innerHTML;
+  $("recBtn").addEventListener("click", () => (rec && rec.state === "recording") ? stop() : start());
+  $("redo").addEventListener("click", () => {
+    audioBlob = null; $("playback").hidden = true; $("redo").hidden = true; $("recBtn").hidden = false;
+    $("recBtn").innerHTML = micIcon; $("recBtn").setAttribute("aria-label", "Start recording");
+    $("recTime").textContent = "0:00"; $("recHint").textContent = "Tap to start. Up to 5 minutes.";
+  });
+
+  // ---- video upload ----
+  function setVideo(f) {
+    if (!f) return;
+    if (!f.type.startsWith("video/")) return setMsg("Please choose a video file.", true);
+    if (f.size > maxMB * 1048576) return setMsg(`That video is ${(f.size / 1048576).toFixed(0)} MB. The limit is ${maxMB} MB.`, true);
+    videoFile = f; setMsg("");
+    $("vidPreview").src = URL.createObjectURL(f); $("vidPreview").hidden = false;
+    $("drop").hidden = true; $("vidClear").hidden = false;
+  }
+  $("videoFile").addEventListener("change", e => setVideo(e.target.files[0]));
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
+  drop.addEventListener("drop", e => { e.preventDefault(); setVideo(e.dataTransfer.files[0]); });
+  $("vidClear").addEventListener("click", () => {
+    videoFile = null; $("videoFile").value = ""; $("vidPreview").hidden = true; $("vidPreview").removeAttribute("src");
+    $("drop").hidden = false; $("vidClear").hidden = true;
+  });
+
+  // ---- submit ----
+  function setMsg(t, err) { $("msg").textContent = t; $("msg").className = "msg" + (err ? " err" : ""); }
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = $("name").value.trim();
+    if (!name) { $("name").focus(); return setMsg("Please enter your name.", true); }
+    const fd = new FormData();
+    fd.append("name", name); fd.append("role", $("role").value.trim()); fd.append("kind", mode);
+    if (mode === "text") {
+      if ($("text").value.trim().length < 5) { $("text").focus(); return setMsg("Please write a few words.", true); }
+      fd.append("text", $("text").value.trim());
+    } else if (mode === "audio") {
+      if (rec && rec.state === "recording") return setMsg("Stop the recording first.", true);
+      if (!audioBlob) return setMsg("Please record your message first.", true);
+      const ext = (audioBlob.type.includes("mp4") ? "m4a" : audioBlob.type.includes("ogg") ? "ogg" : "webm");
+      fd.append("media", audioBlob, audioBlob.name || `recording.${ext}`);
+    } else {
+      if (!videoFile) return setMsg("Please choose a video first.", true);
+      fd.append("media", videoFile, videoFile.name);
+    }
+    if (!$("consent").checked) return setMsg("Please tick the box so we can share your testimonial.", true);
+    fd.append("consent", "yes");
+
+    const btn = $("submit"); btn.disabled = true; btn.textContent = "Sending…";
+    setMsg(""); $("bar").hidden = mode === "text"; $("barFill").style.width = "0";
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/testimonials");
+    xhr.upload.onprogress = ev => { if (ev.lengthComputable) { const p = ev.loaded / ev.total * 100; $("barFill").style.width = p + "%"; btn.textContent = `Uploading… ${Math.round(p)}%`; } };
+    xhr.onload = () => {
+      let res = {}; try { res = JSON.parse(xhr.responseText); } catch {}
+      if (xhr.status === 200 && res.ok) { $("form").hidden = true; $("done").hidden = false; window.scrollTo({ top: 0, behavior: "smooth" }); }
+      else fail(res.error || "Something went wrong. Please try again.");
+    };
+    xhr.onerror = () => fail("Connection problem. Please check your internet and try again.");
+    xhr.send(fd);
+    function fail(t) { btn.disabled = false; btn.textContent = "Send testimonial"; $("bar").hidden = true; setMsg(t, true); }
+  });
+}
+</script>
+</body>
+</html>
