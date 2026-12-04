@@ -86,6 +86,16 @@ app.use(express.static(path.join(__dirname, "public"), { index: "index.html", ex
 
 app.get("/api/config", (req, res) => res.json({ maxUploadMB: MAX_UPLOAD_MB }));
 
+// Counts only (no names or content), for notification checks. ?since=<ISO time>, up to 7 days back.
+app.get("/api/new-count", (req, res) => {
+  const since = Date.parse(req.query.since || "");
+  if (isNaN(since) || since < Date.now() - 7 * 86400_000) return res.status(400).json({ error: "Pass ?since= as an ISO time within the last 7 days." });
+  const rows = readAll().filter(r => Date.parse(r.createdAt) > since);
+  const kinds = { text: 0, audio: 0, video: 0 };
+  rows.forEach(r => { if (r.kind in kinds) kinds[r.kind]++; });
+  res.json({ since: new Date(since).toISOString(), count: rows.length, ...kinds });
+});
+
 app.post("/api/testimonials", rateLimit, (req, res) => {
   upload.single("media")(req, res, async err => {
     const cleanup = () => req.file && fs.unlink(req.file.path, () => {});
