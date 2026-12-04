@@ -77,10 +77,6 @@ audio{background:transparent}
         <label class="f" for="name">Your name</label>
         <input type="text" id="name" name="name" autocomplete="name" maxlength="120" required>
       </div>
-      <div class="field">
-        <label class="f" for="role">Company or role <span class="hint">(optional)</span></label>
-        <input type="text" id="role" name="role" autocomplete="organization-title" maxlength="160">
-      </div>
 
       <p class="f" style="font-weight:600;margin:0 0 8px" id="modeLabel">How would you like to share?</p>
       <div class="modes" role="group" aria-labelledby="modeLabel">
@@ -94,7 +90,7 @@ audio{background:transparent}
 
       <div class="panel field" data-panel="text">
         <label class="f" for="text">Your testimonial</label>
-        <textarea id="text" name="text" maxlength="5000" placeholder="What was it like working with us? What changed for you?"></textarea>
+        <textarea id="text" name="text" maxlength="5000" placeholder="Please tell us a little bit about your experience with the VIP pass at our virtual summits."></textarea>
       </div>
 
       <div class="panel field" data-panel="audio" hidden>
@@ -240,7 +236,7 @@ audio{background:transparent}
     const name = $("name").value.trim();
     if (!name) { $("name").focus(); return setMsg("Please enter your name.", true); }
     const fd = new FormData();
-    fd.append("name", name); fd.append("role", $("role").value.trim()); fd.append("kind", mode);
+    fd.append("name", name); fd.append("kind", mode);
     if (mode === "text") {
       if ($("text").value.trim().length < 5) { $("text").focus(); return setMsg("Please write a few words.", true); }
       fd.append("text", $("text").value.trim());
